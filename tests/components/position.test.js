@@ -1,5 +1,5 @@
-/* global assert, process, setup, suite, test */
-var entityFactory = require('../helpers').entityFactory;
+/* global assert, setup, suite, test */
+import { entityFactory } from '../helpers.js';
 
 suite('position', function () {
   setup(function (done) {

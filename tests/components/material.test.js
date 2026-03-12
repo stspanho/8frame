@@ -1,7 +1,7 @@
-/* global assert, process, setup, suite, test, sinon, AFRAME */
-var entityFactory = require('../helpers').entityFactory;
-var shaders = require('core/shader').shaders;
-var THREE = require('index').THREE;
+/* global assert, setup, suite, test, sinon, AFRAME */
+import { entityFactory } from '../helpers.js';
+import { shaders } from 'core/shader.js';
+import THREE from 'lib/three.js';
 
 var IMG_SRC = '/base/tests/assets/test.png';
 
@@ -27,7 +27,7 @@ suite('material', function () {
     test('updates material', function () {
       el.setAttribute('material', 'color: #F0F; side: double');
       assert.shallowDeepEqual(el.getObject3D('mesh').material.color,
-                             {r: 1, g: 0, b: 1});
+                              {r: 1, g: 0, b: 1});
       assert.shallowDeepEqual(el.getObject3D('mesh').material.side, THREE.DoubleSide);
     });
 
@@ -42,6 +42,36 @@ suite('material', function () {
       var disposeSpy = this.sinon.spy(material, 'dispose');
       el.setAttribute('material', 'shader', 'standard');
       assert.ok(disposeSpy.called);
+    });
+
+    test('disposes material when removing material', function () {
+      var material = el.getObject3D('mesh').material;
+      var disposeSpy = this.sinon.spy(material, 'dispose');
+      el.removeAttribute('material');
+      assert.ok(disposeSpy.called);
+    });
+
+    test('disposes textures when removing material', function () {
+      var material = el.getObject3D('mesh').material;
+      var texture1 = {uuid: 'tex1', isTexture: true, dispose: sinon.spy()};
+      var texture2 = {uuid: 'tex2', isTexture: true, dispose: sinon.spy()};
+      material.map = texture1;
+      material.normalMap = texture2;
+      el.removeAttribute('material');
+      assert.ok(texture1.dispose.called);
+      assert.ok(texture2.dispose.called);
+    });
+
+    test('disposes texture when removing texture', function (done) {
+      var imageUrl = 'base/tests/assets/test.png';
+      el.setAttribute('material', 'src: url(' + imageUrl + ')');
+      el.addEventListener('materialtextureloaded', function (evt) {
+        var loadedTexture = evt.detail.texture;
+        var disposeSpy = sinon.spy(loadedTexture, 'dispose');
+        el.setAttribute('material', 'src', '');
+        assert.ok(disposeSpy.called);
+        done();
+      });
     });
 
     test('defaults to standard material', function () {
@@ -90,6 +120,21 @@ suite('material', function () {
       });
       setTimeout(() => {
         el.setAttribute('material', {src: '#canvas'});
+      });
+    });
+
+    test('updates texture when repeat changes', function (done) {
+      var imageUrl = 'base/tests/assets/test.png';
+      el.setAttribute('material', '');
+      assert.notOk(el.components.material.material.texture);
+      el.setAttribute('material', 'src: url(' + imageUrl + ')');
+      el.addEventListener('materialtextureloaded', function (evt) {
+        var loadedTexture = evt.detail.texture;
+        assert.ok(el.components.material.material.map === loadedTexture);
+        var version = loadedTexture.version;
+        el.setAttribute('material', 'repeat', '2 2');
+        assert.ok(el.components.material.material.map.version > version);
+        done();
       });
     });
 
@@ -143,11 +188,11 @@ suite('material', function () {
     });
 
     test('invokes XHR if <img> not cached', function (done) {
-      var textureLoaderSpy = this.sinon.spy(THREE.TextureLoader.prototype, 'load');
+      var imageLoaderSpy = this.sinon.spy(THREE.ImageLoader.prototype, 'load');
       el.addEventListener('materialtextureloaded', function () {
-        assert.ok(textureLoaderSpy.called);
+        assert.ok(imageLoaderSpy.called);
         assert.ok(IMG_SRC in THREE.Cache.files);
-        THREE.TextureLoader.prototype.load.restore();
+        THREE.ImageLoader.prototype.load.restore();
         done();
       });
       el.setAttribute('material', 'src', IMG_SRC);
@@ -167,10 +212,8 @@ suite('material', function () {
       el.components.material.updateSchema({shader: 'flat'});
       assert.ok(el.components.material.schema.color);
       assert.ok(el.components.material.schema.fog);
-      assert.ok(el.components.material.schema.height);
       assert.ok(el.components.material.schema.repeat);
       assert.ok(el.components.material.schema.src);
-      assert.ok(el.components.material.schema.width);
       assert.notOk(el.components.material.schema.metalness);
       assert.notOk(el.components.material.schema.roughness);
       assert.notOk(el.components.material.schema.envMap);
@@ -232,14 +275,14 @@ suite('material', function () {
       assert.equal(el.getObject3D('mesh').material.side, THREE.DoubleSide);
     });
 
-    test('sets material.needsUpdate true if side switchs from/to double', function () {
+    test('sets material.needsUpdate true if side switches from/to double', function () {
       var oldMaterialVersion = el.getObject3D('mesh').material.version;
       el.setAttribute('material', 'side: front');
       assert.equal(el.getObject3D('mesh').material.version, oldMaterialVersion);
       el.setAttribute('material', 'side: double');
-      assert.equal(el.getObject3D('mesh').material.version, oldMaterialVersion + 2);
+      assert.equal(el.getObject3D('mesh').material.version, oldMaterialVersion + 1);
       el.setAttribute('material', 'side: front');
-      assert.equal(el.getObject3D('mesh').material.version, oldMaterialVersion + 4);
+      assert.equal(el.getObject3D('mesh').material.version, oldMaterialVersion + 2);
     });
   });
 
@@ -293,8 +336,8 @@ suite('material', function () {
       el.setAttribute('material', 'alphaTest: 0.0');
       assert.equal(el.getObject3D('mesh').material.version, oldMaterialVersion);
       el.setAttribute('material', 'alphaTest: 1.0');
-      // A-Frame sets needsUpdate twice and THREE one more internaly when setting alphaTest.
-      assert.equal(el.getObject3D('mesh').material.version, oldMaterialVersion + 3);
+      // A-Frame sets needsUpdate once and THREE one more internally when setting alphaTest.
+      assert.equal(el.getObject3D('mesh').material.version, oldMaterialVersion + 2);
     });
   });
 
@@ -308,7 +351,7 @@ suite('material', function () {
       var oldMaterialVersion = el.getObject3D('mesh').material.version;
       el.setAttribute('material', 'vertexColorsEnabled', true);
       assert.equal(el.components.material.material.vertexColors, true);
-      assert.equal(el.components.material.material.version, oldMaterialVersion + 2);
+      assert.equal(el.components.material.material.version, oldMaterialVersion + 1);
     });
   });
 
@@ -334,7 +377,7 @@ suite('material', function () {
       assert.equal(el.components.material.material.blending, THREE.AdditiveBlending);
     });
 
-    test('can set to subtractibv', function () {
+    test('can set to subtractive', function () {
       el.setAttribute('material', 'blending', 'subtractive');
       assert.equal(el.components.material.material.blending, THREE.SubtractiveBlending);
     });

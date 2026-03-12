@@ -1,6 +1,6 @@
-var registerSystem = require('../core/system').registerSystem;
-var utils = require('../utils/');
-var THREE = require('../lib/three');
+import * as THREE from 'three';
+import { registerSystem } from '../core/system.js';
+import * as utils from '../utils/index.js';
 
 var debug = utils.debug;
 var warn = debug('components:renderer:warn');
@@ -8,22 +8,22 @@ var warn = debug('components:renderer:warn');
 /**
  * Determines state of various renderer properties.
  */
-module.exports.System = registerSystem('renderer', {
+export var System = registerSystem('renderer', {
   schema: {
     antialias: {default: 'auto', oneOf: ['true', 'false', 'auto']},
     highRefreshRate: {default: utils.device.isOculusBrowser()},
     logarithmicDepthBuffer: {default: 'auto', oneOf: ['true', 'false', 'auto']},
-    maxCanvasWidth: {default: 1920},
-    maxCanvasHeight: {default: 1920},
+    maxCanvasWidth: {default: -1},
+    maxCanvasHeight: {default: -1},
     multiviewStereo: {default: false},
-    physicallyCorrectLights: {default: false},
-    exposure: {default: 1, if: {toneMapping: ['ACESFilmic', 'linear', 'reinhard', 'cineon']}},
-    toneMapping: {default: 'no', oneOf: ['no', 'ACESFilmic', 'linear', 'reinhard', 'cineon']},
+    exposure: {default: 1, if: {toneMapping: ['ACESFilmic', 'linear', 'reinhard', 'cineon', 'AgX', 'neutral']}},
+    toneMapping: {default: 'no', oneOf: ['no', 'ACESFilmic', 'linear', 'reinhard', 'cineon', 'AgX', 'neutral']},
     precision: {default: 'high', oneOf: ['high', 'medium', 'low']},
     anisotropy: {default: 1},
     sortTransparentObjects: {default: false},
     colorManagement: {default: true},
     alpha: {default: true},
+    stencil: {default: false},
     foveationLevel: {default: 1}
   },
 
@@ -34,9 +34,6 @@ module.exports.System = registerSystem('renderer', {
     // This is the rendering engine, such as THREE.js so copy over any persistent properties from the rendering system.
     var renderer = sceneEl.renderer;
 
-    if (!data.physicallyCorrectLights) {
-      renderer.useLegacyLights = !data.physicallyCorrectLights;
-    }
     renderer.toneMapping = THREE[toneMappingName + 'ToneMapping'];
     THREE.Texture.DEFAULT_ANISOTROPY = data.anisotropy;
 
@@ -51,7 +48,7 @@ module.exports.System = registerSystem('renderer', {
       warn('Component `logarithmicDepthBuffer` is deprecated. Use `renderer="logarithmicDepthBuffer: true"` instead.');
     }
 
-    // These properties are always the same, regardless of rendered oonfiguration
+    // These properties are always the same, regardless of rendered configuration
     renderer.sortObjects = true;
     renderer.setOpaqueSort(sortFrontToBack);
   },
@@ -78,8 +75,11 @@ module.exports.System = registerSystem('renderer', {
   applyColorCorrection: function (texture) {
     if (!this.data.colorManagement || !texture) {
       return;
-    } else if (texture.isTexture) {
+    }
+
+    if (texture.isTexture && texture.colorSpace !== THREE.SRGBColorSpace) {
       texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
     }
   },
 
@@ -110,7 +110,7 @@ module.exports.System = registerSystem('renderer', {
 // - sort front-to-back by z-depth from camera (this should minimize overdraw)
 // - otherwise leave objects in default order (object tree order)
 
-function sortFrontToBack (a, b) {
+export function sortFrontToBack (a, b) {
   if (a.groupOrder !== b.groupOrder) {
     return a.groupOrder - b.groupOrder;
   }
@@ -123,7 +123,7 @@ function sortFrontToBack (a, b) {
 // Default sort for transparent objects:
 // - respect groupOrder & renderOrder settings
 // - otherwise leave objects in default order (object tree order)
-function sortRenderOrderOnly (a, b) {
+export function sortRenderOrderOnly (a, b) {
   if (a.groupOrder !== b.groupOrder) {
     return a.groupOrder - b.groupOrder;
   }
@@ -134,7 +134,7 @@ function sortRenderOrderOnly (a, b) {
 // - respect groupOrder & renderOrder settings
 // - sort back-to-front by z-depth from camera
 // - otherwise leave objects in default order (object tree order)
-function sortBackToFront (a, b) {
+export function sortBackToFront (a, b) {
   if (a.groupOrder !== b.groupOrder) {
     return a.groupOrder - b.groupOrder;
   }
@@ -143,8 +143,3 @@ function sortBackToFront (a, b) {
   }
   return b.z - a.z;
 }
-
-// exports needed for Unit Tests
-module.exports.sortFrontToBack = sortFrontToBack;
-module.exports.sortRenderOrderOnly = sortRenderOrderOnly;
-module.exports.sortBackToFront = sortBackToFront;

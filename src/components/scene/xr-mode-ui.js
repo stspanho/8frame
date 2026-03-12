@@ -1,7 +1,6 @@
-var registerComponent = require('../../core/component').registerComponent;
-var constants = require('../../constants/');
-var utils = require('../../utils/');
-var bind = utils.bind;
+import { registerComponent } from '../../core/component.js';
+import * as constants from '../../constants/index.js';
+import * as utils from '../../utils/index.js';
 
 var ENTER_VR_CLASS = 'a-enter-vr';
 var ENTER_AR_CLASS = 'a-enter-ar';
@@ -12,20 +11,21 @@ var HIDDEN_CLASS = 'a-hidden';
 var ORIENTATION_MODAL_CLASS = 'a-orientation-modal';
 
 /**
- * UI for Aentering VR mode.
+ * UI for entering VR mode.
  */
-module.exports.Component = registerComponent('xr-mode-ui', {
+export var Component = registerComponent('xr-mode-ui', {
   dependencies: ['canvas'],
 
   schema: {
     enabled: {default: false},
-    cardboardModeEnabled: {default: false},
     enterVRButton: {default: ''},
     enterVREnabled: {default: true},
     enterARButton: {default: ''},
     enterAREnabled: {default: true},
     XRMode: {default: 'vr', oneOf: ['vr', 'ar', 'xr']}
   },
+
+  sceneOnly: true,
 
   init: function () {
     var self = this;
@@ -57,11 +57,11 @@ module.exports.Component = registerComponent('xr-mode-ui', {
   },
 
   bindMethods: function () {
-    this.onEnterVRButtonClick = bind(this.onEnterVRButtonClick, this);
-    this.onEnterARButtonClick = bind(this.onEnterARButtonClick, this);
-    this.onModalClick = bind(this.onModalClick, this);
-    this.toggleOrientationModalIfNeeded = bind(this.toggleOrientationModalIfNeeded, this);
-    this.updateEnterInterfaces = bind(this.updateEnterInterfaces, this);
+    this.onEnterVRButtonClick = this.onEnterVRButtonClick.bind(this);
+    this.onEnterARButtonClick = this.onEnterARButtonClick.bind(this);
+    this.onModalClick = this.onModalClick.bind(this);
+    this.toggleOrientationModalIfNeeded = this.toggleOrientationModalIfNeeded.bind(this);
+    this.updateEnterInterfaces = this.updateEnterInterfaces.bind(this);
   },
 
   /**
@@ -145,7 +145,7 @@ module.exports.Component = registerComponent('xr-mode-ui', {
     var sceneEl = this.el;
     if (!this.enterVREl) { return; }
     if (sceneEl.is('vr-mode') ||
-       ((sceneEl.isMobile || utils.device.isMobileDeviceRequestingDesktopSite()) && !this.data.cardboardModeEnabled && !utils.device.checkVRSupport())) {
+       ((sceneEl.isMobile || utils.device.isMobileDeviceRequestingDesktopSite()) && !utils.device.checkVRSupport())) {
       this.enterVREl.classList.add(HIDDEN_CLASS);
     } else {
       if (!utils.device.checkVRSupport()) { this.enterVREl.classList.add('fullscreen'); }
@@ -198,7 +198,7 @@ function createEnterVRButton (onClick) {
   vrButton = document.createElement('button');
   vrButton.className = ENTER_VR_BTN_CLASS;
   vrButton.setAttribute('title',
-    'Enter VR mode with a headset or fullscreen without');
+                        'Enter VR mode with a headset or fullscreen without');
   vrButton.setAttribute(constants.AFRAME_INJECTED, '');
   if (utils.device.isMobile()) { applyStickyHoverFix(vrButton); }
   // Insert elements.
@@ -230,7 +230,7 @@ function createEnterARButton (onClick, xrMode) {
   arButton = document.createElement('button');
   arButton.className = ENTER_AR_BTN_CLASS;
   arButton.setAttribute('title',
-    'Enter AR mode with a headset or handheld device.');
+                        'Enter AR mode with a headset or handheld device.');
   arButton.setAttribute(constants.AFRAME_INJECTED, '');
   if (utils.device.isMobile()) { applyStickyHoverFix(arButton); }
   // Insert elements.
@@ -276,8 +276,8 @@ function createOrientationModal (onClick) {
 function applyStickyHoverFix (buttonEl) {
   buttonEl.addEventListener('touchstart', function () {
     buttonEl.classList.remove('resethover');
-  });
+  }, {passive: true});
   buttonEl.addEventListener('touchend', function () {
     buttonEl.classList.add('resethover');
-  });
+  }, {passive: true});
 }

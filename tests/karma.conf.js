@@ -1,7 +1,8 @@
 // Karma configuration.
 var path = require('path');
 var glob = require('glob');
-var webpackConfiguration = require("../webpack.config.js");
+var webpack = require('webpack');
+var webpackConfiguration = require('../webpack.common.cjs');
 
 // Define test files.
 var FILES = [
@@ -29,9 +30,23 @@ if (process.env.TEST_FILE) {
 
 // add 'src' to be able to resolve require('utils/tracked-controls') for
 // example in the tests
-webpackConfiguration.resolve.modules = ['src', 'node_modules'];
+if (!webpackConfiguration.resolve) {
+  webpackConfiguration.resolve = {};
+}
+webpackConfiguration.resolve.modules = [path.resolve(__dirname, '../src'), 'node_modules'];
 // webpack will create a lot of files, use build directory instead of dist
-webpackConfiguration.output.path = path.resolve(__dirname, '../build');
+webpackConfiguration.output = {
+  library: {
+    name: 'AFRAME',
+    type: 'var',
+    export: 'default'
+  },
+  libraryTarget: 'umd',
+  path: path.resolve(__dirname, '../build'),
+  publicPath: '/dist/',
+  filename: 'aframe-master.js'
+};
+webpackConfiguration.mode = 'development';
 
 var karmaConf = {
   basePath: '../',

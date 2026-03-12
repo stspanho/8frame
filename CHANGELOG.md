@@ -1,3 +1,164 @@
+### 1.7.1 (Apr 1, 2025)
+
+### Bug fixes
+
+- Add `package-lock.json` for consistency when generating builds (#5693) (@vincentfretin)
+- `hand-tracking-controls` components emits `controllermodelready` for consistency with other input controls components (#5685) (@coderofsalvation)
+- Fix inspector when post-processing is enabled (#5684) (@vincentfretin)
+- Fix Next.js skipping A-Frame CSS styles (#5682) (@vincentfretin)
+- Fix ar-hit-test component. Initialize on `enter-vr` event instead of `sessionstart` (#5680) (@vincentfretin)
+- Docs and examples improvements (@jgbarah, @vincentfretin, @diarmidmackenzie, @dmarcos)
+
+### 1.7.0 (Feb 20, 2025)
+
+[Post-processing](https://aframe.io/aframe/examples/showcase/post-processing/), [ES modules and importmap](https://aframe.io/aframe/examples/boilerplate/importmap/), [WebGPU and TSL support](https://aframe.io/aframe/examples/showcase/webgpu/), [Logitech MX Ink integration](https://aframe.io/aframe/examples/showcase/painter/) and more.
+
+
+### Major Changes
+
+- Update to THREE r173 (@dmarcos)
+- Import maps support and replacement of CommonJS with ES Modules (@mrxz, @vincentfretin)
+- Experimental post-processing support. It works both in regular and immersive modes (@enzofrancescaHM, @mrxz, @vincentfretin, @CodyJasonBennett)
+- Support for Logitech MX Ink tracked pen (@dmarcos)
+- Initial WebGPU support (@vincentfretin)
+
+
+### Bug fixes
+
+- Remove unused width and height properties from flat and standard shaders (#5647) (@mrxz)
+- Relax the `clientWidth` constraint in the controls tests. Fix tests on Ubuntu (#5641) (@vincentfretin)
+- Check if `XRSession` exists before attaching `inputsourcechange` listener (#5631) (@mrxz)
+- Don't apply anchor scale (only position and rotation) to an `anchored` entity (#5633) (@mrxz)
+- Wait until `referenceSpace` is available befor initializing compositor layers (#5626) (@vincentfretin)
+- Remove `raycaster-closest-entity-changed` listener when removing the `cursor` component (#5625) (@vincentfretin)
+- Handle `cursor` `rayOrigin` updates and `rayOrigin: mouse` when component attached to an entity and not `a-scene` (fix #4759) (#4760) (@kylebakerio)
+- Fix light shadow frustum visualization via CameraHelper (fix #5098) (#5099) (@IanSweeneyAC, @dmarcos)
+- Prevent loading cubemap for a probe light when `envMap` is not set (fix #5610) (#5611) (@mrxz)
+- Prevent redundant `pinchstarted` events on a hand tracking pinch gesture (#5609) (@mrxz)
+- Improve `cursor` component `xrselect` logic. Handle `rayOrigin` property changes and account for camera rigs when calculating the raycaster direction (#5606) (@mrxz, @vincentfretin)
+- Fix Apple Vision Pro detection logic to prevent false positives on iPad and iPhone (fix #5605) (#5607) (@vincentfretin)
+- Remove fullscreen CSS styles from the document element when `a-scene` is disconnected (#5602) (@gunhaxxor)
+- Adjust light intensity defaults and examples to account for `WebGLRenderer.useLegacyLights` deprecation in THREE r165 (#8813d3d2) (@dmarcos)
+- Fix model visibility logic of tracked hands and controllers when there are input switches (e.g hands to controllers) (#fa0cc748) (@dmarcos)
+- Prevent a-loader-title div (A-Frame created HTML element) to be serialized (#5574) (@vincentfretin)
+- Disable magic window mode in Vision Pro that is only suitable for handheld mobile devices (#5560) (@dmarcos)
+- Don't bubble `<a-asset-item>` error event that was preventing some tests to execute (#5548) (@mrxz)
+- Don't stringify properties with undefined values to prevent flushToDOM to produce properties with the `undefined` string (#5549) (@mrxz)
+- Fix serialization / stringification of asset type properties. When an HTML element they got exported incorrectly as e.g `[object HTMLImageElement]` (#5544) (@mrxz, @vincentfretin)
+- Refresh raycasted objects only when the `objects` raycaster component property changes. Prevent unnecessary costly updates (#5542) (@vincentfretin)
+- Fix issue when using `<a-cubemap>` as texture component envMap (@Omegahed, @mrxz)
+- Fix incorrect texture reference counting, potentially leading to exceptions upon disposal of the texture (#5529) (@mrxz)
+- Eliminate incorrect "unknown property" warnings from dynamic schema components (#5526) (@mrxz)
+
+### Enhancements
+
+- Bump to THREE to r173 (@dmarcos)
+- Post-processing experimental support (#5648) (@enzofrancescaHM, @CodyJasonBennett, @mrxz, @cabanier, @vincentfretin, @dmarcos)
+- ES Modules and importmap support (#5632, #5640) (@mrxz, @vincentfretin)
+- Support for WebGPURenderer and TSL (#5655) (@vincentfretin)
+- Logitech MX Ink integration (@dmarcos)
+- Update Draco decoder to 1.5.7 (#5523) (@vincentfretin)
+- Remove process/browser polyfill in tests (#5643) (@vincentfretin)
+- Improve build and test process (@vincentfretin)
+- `ar-hit-test` uses tracked controller if available instead of head orientation (fix #5315) (#5308) (@DougReeder)
+- Allows setting the distance within which the preview image of the link component is shown (#4425) (@DougReeder)
+- Animate position, rotation and scale on the THREE.Object3D directly without calling `setAttribute` (#4f711a4efab) (@dmarcos)
+- Update `shelljs` version (#5497) (@arpu)
+- Ability to enable/disable enterVR and exitVR shortcuts independently (#5512) (@mrxz)
+- Improve Pico headsets controller support on third-party browsers such as Wolvic (#5534) (@Elettrotecnica)
+- Consolidate `tracked-controls-webxr` logic into `tracked-controls`. Separation no longer needed since WebVR support deprecation (#627698d4) (@dmarcos)
+- Move WebXR controller detection to `inputsourceschange` event from a polling logic (#fd904348) (@dmarcos)
+- Update Webpack and related build dependencies (#5480) (@vincentfretin)
+- Add CodeQL scanning with one non-default query for scanning GitHub Actions (#5554) (@JarLob)
+- Add `AgX` and `neutral` to the list of tone mapping options in the renderer component (#5551) (@vincentfretin)
+- Docs improvements (@mrxz, @dmarcos, @Srile, @Control-C, @addy1997, @TomoyaKuroda, @vincentfretin, @jzhangdev, @Utopiah, @nikolas, @jadegamesuk, @diarmidmackenzie, @ogreenaway, @kewalkishang, @jinglechen2287)
+
+### Deprecations
+
+- Remove `physicallyCorrectLights` since `useLegacyLights` is no longer supported by `THREE.WebGLRenderer` since THREE r165 (#0123f53749) (@dmarcos)
+- Rename `oculus-touch-controls` to `meta-touch-controls` to reflect current branding. `oculus-touch-controls` kept around for backwards compatibility (#d3be3d2f) (@dmarcos)
+- Remove the now obsolete WebVR support in favor of WebXR (#5451) (@mrxz)
+- Deprecate `isGearVR` and `isOculusGo` functions (#5635) (@vincentfretin)
+
+### 1.6.0 (May 23, 2024)
+
+Tons of bug fixes. Memory management and performance improvements. API to control tick / tock execution order.
+
+### Bug fixes
+
+- Update wrist object position and rotation only when joint poses are available (#5438) (@mrxz)
+- Fix issue when checking schema properties when a schema changes (#5426) (@mrxz)
+- Set correct default value for `scene.background` when the background component is removed (#5417) (@mrxz)
+- Fix fog removal from scene (#5418) (@mrxz)
+- Fix Chrome non-passive violation warnings for touchmove and touchstart event handlers (#5511) (@mrxz, @mitchallen)
+- Fix bug when loading models on child entities of controllers (#5415) (@mrxz)
+- Fix bug in handling `processSound `callback when sound hadn't loaded yet (#5414) (@mrxz)
+- Fix misspelled variable names after using a spell checker (#5462) (@mrxz)
+- Fix problem when a shader that declares itself as glsl3 has its version ignored (bbe74f52) (@dmarcos)
+- Fix problem when checking for duplicate names of property types (#5475) (@mrxz)
+- Fix problem when adding children entities to a `hand-tracking-controls` entity before the hand model has loaded (12d550c6) (@dmarcos)
+- Hide `hand-tracking-controls` entity when there's no hand tracking available (dbdb9dac) (@dmarcos)
+- Fix issues when applying mixins to primitives (#5483) (@mrxz)
+- Fix issue when a component is not removed from the DOM via mixin removal / update (#5492) (@mrxz)
+- Fix timing issue when initializing XR Layers (#5489) (@zjm-meta)
+- Fix problem where scene doesn't wait / timeout on `a-asset-items` (#5491) (@mrxz)
+- Fix bug when using `setAttribute` on `a-scene` if a system has not yet initialized (#5482) (@mrxz)
+- Fix broken parser cache of `getComponentPropertyPath` (#5467) (@mrxz)
+- Fix issue when shadowMaps are always enabled. Make sure it's only enabled when there's a shadow component present (#5399) (@mrxz)
+- Fix issue when children of an entity with `hand-tracking-controls` don't follow the hand (874fced2) (@dmarcos)
+- Fix ES modules support on node (#5522) (@vincentfretin)
+- Make rotation axis order is consistent when using `setAttribute` and modifying object3D directly (#5513) (@mrxz)
+- Fix issue when calculating the size of the bounding box of an `obb-collider` (5da7166e) (@dmarcos)
+- Fix issue when the el.hasLoaded flag can be true but not all components have initialized (924dc00e) (@dmarcos)
+- Fix issue when trying to remove a mesh before model was loaded in `obj-mode`l component (#5499) (@Elettrotecnica)
+- Use `renderer.useLegacyLights` instead of the deprecated `renderer.physicallyCorrectLights` in THREE (#5389) (@vincentfretin)
+- Set correct default value for `glslVersion` for non-raw shaders (#5388) (@mrxz)
+- Remove "skinning: true" option when instanciating a THREE.MeshStandardMaterial object. Property deprecated in THREE (#5386) (@avdynut)
+- Fix issue when tracking an unexisting  AR Hitest anchor (@hi-liang, @dmarcos) (bcc4bc2cae2b3) (fix #5314)
+- Fix issue when layers are not initialized in AR mode (bb1e7a4e) (@dmarcos)
+- Fix issue when removing unexisting light probe after exiting vr mode (#5429) (fix #5384) (@Elettrotecnica)
+- Fix issue when removing an obb-collider (957237d) (fix #5385)
+- Fix typo when requesting layers on the WebXR requiredFeatures list (f7e56a8f) (@dmarcos)
+- Fix issue when trying to animate a non existing button on the controller (da8dc146) (@dmarcos)
+
+### Performance
+
+- Improve unit tests execution time (#5477) (@mrxz)
+- Recycle nextData and `previousOldData` objects when a component is destroyed preventing memory leaks (#5458) (@mrxz)
+- Improve pooling and recycling of internal component objects. Better memory management (#5459) (@mrxz)
+- Reduce memory allocations on component update logic (#5474) (@mrxz)
+- Improve throttleLeadingAndTrailing implementation to prevent unnecessary allocations (#5476) (@mrxz)
+
+### Enhancements
+
+- Introduce before/after component API to control tick / tock execution order (#5478) (@mrxz)
+- Bump to THREE r164 (@dmarcos)
+- Remove maximum canvas size (#5440) (@mrxz)
+- Cache THREE.Source instead of THREE.Textures (#5449) (@mrxz)
+- Introduce a sceneOnly flag for components that only apply to the `a-scene` element (#5465) (@mrxz)
+- Switch unit tests from WebVR to WebXR (#5452) (@mrxz)
+- Move back debug dependency from fork to upstream (#5508) (@arpu)
+- Introduce stencil property in the renderer system (#5509) (@mrxz)
+- Improve iPad detection logic to include iPad Pro (#5502) (@Drkjr92)
+- Remove unnecessary attribute properties and special handling of is: "attribute" in shader component (#5310) (@mrxz)
+- Improve async loading of aframe library and interoperation with ES module (#5481) (@mrxz)
+- Improve system warning messages when setting an unknown property (#5463) (@mrxz)
+- Use native bind method instead of custom implementation. Performance benefits of custom one no longer exist (#5461) (@mrxz)
+- Add Pico4 controllers support to `laser-controls` component (#5435) (@IamTonio)
+- Add hand model opacity to `hand-tracking-controls` (#5431) (@ehammons11)
+- Postpone screenshot component offscreen canvas setup until a screenshot is taken (#5442) (@arpu)
+- Update GitHub CI to use node 20.x (#5479) (@vincentfretin)
+- Use window.isSecureContext instead of manually checking URL for http/localhost/127.0.0.1 (#5487) (@mrxz)
+- Remove deprecated `getComputedAttribut` method (#5466) (@mrxz)
+- Remove unnecessary crossOrigin configuration for THREE loaders (#5416) (@mrxz)
+- Add support for `navigator.xr.offerSession` WebXR spec (#5410) (@cabanier)
+- Add support for fog, toneMapping, colorSpace conversion and logarithmicDepthBuffer to the msdf shader used in the text component (#5409) (@mrxz)
+- Remove minimum scale value. THREE handles zero scale gracefully (#5404) (@mrxz)
+- Add `hide-on-enter-vr` component analog to `hide-on-enter-ar` (9e644def) (@dmarcos)
+- Remove iOS 10 specific HLS workaround (#5450) (@mrxz)
+- Remove outdated polyfills that were needed just for IE11 (#5448) (@mrxz)
+- Docs improvements (@diarmidmackenzie, @Samu01Tech, @thepelkus-too, @Omegahed, stefanhuber, @ctrlw, @vincentfretin, @jgbarah, @AndreaMonzini)
+
 ### 1.5.0 (Nov 14, 2023)
 
 Multiview extension, Spatial computing UIs, Mixed Reality features, Hand manipulation interactions, Quest 3 support and much more!

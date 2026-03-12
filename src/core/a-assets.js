@@ -1,8 +1,7 @@
 /* global customElements */
-var ANode = require('./a-node').ANode;
-var bind = require('../utils/bind');
-var debug = require('../utils/debug');
-var THREE = require('../lib/three');
+import * as THREE from 'three';
+import { ANode } from './a-node.js';
+import { debug } from '../utils/index.js';
 
 var fileLoader = new THREE.FileLoader();
 var warn = debug('core:a-assets:warn');
@@ -18,16 +17,6 @@ class AAssets extends ANode {
     this.timeout = null;
   }
 
-  connectedCallback () {
-    // Defer if DOM is not ready.
-    if (document.readyState !== 'complete') {
-      document.addEventListener('readystatechange', this.onReadyStateChange.bind(this));
-      return;
-    }
-
-    this.doConnectedCallback();
-  }
-
   doConnectedCallback () {
     var self = this;
     var i;
@@ -37,8 +26,9 @@ class AAssets extends ANode {
     var imgEl;
     var imgEls;
     var timeout;
+    var children;
 
-    super.connectedCallback();
+    super.doConnectedCallback();
 
     if (!this.parentNode.isScene) {
       throw new Error('<a-assets> must be a child of a <a-scene>.');
@@ -71,14 +61,32 @@ class AAssets extends ANode {
       loaded.push(mediaElementLoaded(mediaEl));
     }
 
+    // Wait for <a-asset-item>s
+    children = this.getChildren();
+    children.forEach(function (child) {
+      if (!child.isAssetItem || !child.hasAttribute('src')) { return; }
+
+      loaded.push(new Promise(function waitForLoaded (resolve, reject) {
+        if (child.hasLoaded) { return resolve(); }
+        child.addEventListener('loaded', resolve);
+        child.addEventListener('error', reject);
+      }));
+    });
+
     // Trigger loaded for scene to start rendering.
-    Promise.allSettled(loaded).then(bind(this.load, this));
+    Promise.allSettled(loaded).then(function () {
+      // Make sure the timeout didn't occur.
+      if (self.timeout === null) { return; }
+      self.load();
+    });
 
     // Timeout to start loading anyways.
     timeout = parseInt(this.getAttribute('timeout'), 10) || 3000;
     this.timeout = setTimeout(function () {
+      // Make sure the loading didn't complete.
       if (self.hasLoaded) { return; }
-      warn('Asset loading timed out in ', timeout, 'ms');
+      warn('Asset loading timed out in', timeout, 'ms');
+      self.timeout = null;
       self.emit('timeout');
       self.load();
     }, timeout);
@@ -90,9 +98,8 @@ class AAssets extends ANode {
   }
 
   load () {
-    super.load.call(this, null, function waitOnFilter (el) {
-      return el.isAssetItem && el.hasAttribute('src');
-    });
+    // Filter out all children, as waiting already took place in doConnectedCallback.
+    super.load.call(this, null, function () { return false; });
   }
 }
 
@@ -123,7 +130,7 @@ class AAssetItem extends ANode {
         xhr: xhr
       });
     }, function handleOnError (xhr) {
-      self.emit('error', {xhr: xhr});
+      self.emit('error', {xhr: xhr}, false);
     });
   }
 }
@@ -198,7 +205,7 @@ function fixUpMediaElement (mediaEl) {
  * If it is not defined, we must create and re-append a new media element <img> and
  * have the browser re-request it with `crossorigin` set.
  *
- * @param {Element} Media element (e.g., <img>, <audio>, <video>).
+ * @param {Element} mediaEl - Media element (e.g., <img>, <audio>, <video>).
  * @returns {Element} Media element to be used to listen to for loaded events.
  */
 function setCrossOrigin (mediaEl) {
@@ -248,7 +255,7 @@ function extractDomain (url) {
  * @param {string} src
  * @returns {string}
  */
-function inferResponseType (src) {
+export function inferResponseType (src) {
   var fileName = getFileNameFromURL(src);
   var dotLastIndex = fileName.lastIndexOf('.');
   if (dotLastIndex >= 0) {
@@ -259,7 +266,6 @@ function inferResponseType (src) {
   }
   return 'text';
 }
-module.exports.inferResponseType = inferResponseType;
 
 /**
  * Extract filename from URL
@@ -267,11 +273,10 @@ module.exports.inferResponseType = inferResponseType;
  * @param {string} url
  * @returns {string}
  */
-function getFileNameFromURL (url) {
+export function getFileNameFromURL (url) {
   var parser = document.createElement('a');
   parser.href = url;
   var query = parser.search.replace(/^\?/, '');
   var filePath = url.replace(query, '').replace('?', '');
   return filePath.substring(filePath.lastIndexOf('/') + 1);
 }
-module.exports.getFileNameFromURL = getFileNameFromURL;

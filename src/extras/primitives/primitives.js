@@ -1,9 +1,8 @@
 /* global customElements */
-var knownTags = require('../../core/a-node').knownTags;
-var AEntity = require('../../core/a-entity').AEntity;
-
-var components = require('../../core/component').components;
-var utils = require('../../utils/');
+import { knownTags } from '../../core/a-node.js';
+import { AEntity } from '../../core/a-entity.js';
+import { components } from '../../core/component.js';
+import * as utils from '../../utils/index.js';
 
 var debug = utils.debug;
 var setComponentProperty = utils.entity.setComponentProperty;
@@ -11,9 +10,9 @@ var log = debug('extras:primitives:debug');
 var warn = debug('extras:primitives:warn');
 var error = debug('extras:primitives:error');
 
-var primitives = module.exports.primitives = {};
+export var primitives = {};
 
-module.exports.registerPrimitive = function registerPrimitive (name, definition) {
+export function registerPrimitive (name, definition) {
   name = name.toLowerCase();
 
   if (knownTags[name]) {
@@ -70,7 +69,6 @@ module.exports.registerPrimitive = function registerPrimitive (name, definition)
       var i;
       var mapping;
       var mixins;
-      var path;
       var self = this;
 
       // Gather component data from default components.
@@ -79,12 +77,25 @@ module.exports.registerPrimitive = function registerPrimitive (name, definition)
       // Factor in mixins to overwrite default components.
       mixins = this.getAttribute('mixin');
       if (mixins) {
-        mixins = mixins.trim().split(' ');
+        mixins = utils.split(mixins.trim(), /\s+/);
         mixins.forEach(function applyMixin (mixinId) {
-          var mixinComponents = self.sceneEl.querySelector('#' + mixinId).componentCache;
-          Object.keys(mixinComponents).forEach(function setComponent (name) {
-            data[name] = extend(data[name], mixinComponents[name]);
-          });
+          var mixinEl = document.getElementById(mixinId);
+          if (!mixinEl) { return; }
+          var rawAttributeCache = mixinEl.rawAttributeCache;
+          var mixinComponents = mixinEl.componentCache;
+          for (var name in rawAttributeCache) {
+            // Check if the attribute matches a mapping.
+            mapping = self.mappings[name];
+            if (mapping) {
+              applyMapping(mapping, rawAttributeCache[name], data);
+              return;
+            }
+
+            // Check if the attribute belongs to a component.
+            if (name in mixinComponents) {
+              data[name] = extend(data[name], mixinComponents[name]);
+            }
+          }
         });
       }
 
@@ -93,14 +104,7 @@ module.exports.registerPrimitive = function registerPrimitive (name, definition)
         attr = this.attributes[i];
         mapping = this.mappings[attr.name];
         if (mapping) {
-          path = utils.entity.getComponentPropertyPath(mapping);
-          if (path.constructor === Array) {
-            data[path[0]] = data[path[0]] || {};
-            data[path[0]][path[1]] = attr.value.trim();
-          } else {
-            data[path] = attr.value.trim();
-          }
-          continue;
+          applyMapping(mapping, attr.value, data);
         }
       }
 
@@ -167,14 +171,31 @@ module.exports.registerPrimitive = function registerPrimitive (name, definition)
   // Store.
   primitives[name] = primitiveClass;
   return primitiveClass;
-};
+}
+
+/**
+ * Sets the relevant property based on the mapping property path.
+ *
+ * @param {string} mapping - The mapped property path.
+ * @param {string} attrValue - The (raw) attribute value.
+ * @param {object} data - The data object to apply the mapping to.
+ */
+function applyMapping (mapping, attrValue, data) {
+  var path = utils.entity.getComponentPropertyPath(mapping);
+  if (path.constructor === Array) {
+    data[path[0]] = data[path[0]] || {};
+    data[path[0]][path[1]] = attrValue.trim();
+  } else {
+    data[path] = attrValue.trim();
+  }
+}
 
 /**
  * Add component mappings using schema.
  */
 function addComponentMapping (componentName, mappings) {
   var schema = components[componentName].schema;
-  Object.keys(schema).map(function (prop) {
+  Object.keys(schema).forEach(function (prop) {
     // Hyphenate where there is camelCase.
     var attrName = prop.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
     // If there is a mapping collision, prefix with component name and hyphen.
@@ -186,19 +207,18 @@ function addComponentMapping (componentName, mappings) {
 /**
  * Helper to define a primitive, building mappings using a component schema.
  */
-function definePrimitive (tagName, defaultComponents, mappings) {
+export function definePrimitive (tagName, defaultComponents, mappings) {
   // If no initial mappings provided, start from empty map.
   mappings = mappings || {};
 
   // From the default components, add mapping automagically.
-  Object.keys(defaultComponents).map(function buildMappings (componentName) {
+  Object.keys(defaultComponents).forEach(function buildMappings (componentName) {
     addComponentMapping(componentName, mappings);
   });
 
   // Register the primitive.
-  module.exports.registerPrimitive(tagName, utils.extendDeep({}, null, {
+  registerPrimitive(tagName, utils.extendDeep({}, null, {
     defaultComponents: defaultComponents,
     mappings: mappings
   }));
 }
-module.exports.definePrimitive = definePrimitive;

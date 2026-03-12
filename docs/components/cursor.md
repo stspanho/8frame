@@ -133,7 +133,7 @@ These events provide a wealth of additional detail about the event, as detailed 
 
 - which mouse button was used
 - information about the state of the mouse buttons (or multi-touch for touch events), and relevant keys shuch as Shift, Ctrl etc. at the time of the mouse or touch event.
-- the screen co-ordinates where the event occured.
+- the screen co-ordinates where the event occurred.
 
 This information can be used by applications to handle cursor events differently, depending on this information (e.g. different handling of left click & right click).
 
@@ -190,8 +190,7 @@ into the scene. If the user stares at an entity long enough (i.e., the
 `fuseTimeout`), then the cursor will trigger a click.
 
 The advantage of fuse-based interactions for VR is that it does not require
-extra input devices other than the headset. The fuse-based cursor is primarily
-intended for Google Cardboard applications. The disadvantage of fuse-based
+extra input devices other than the headset. The disadvantage of fuse-based
 interactions is that it requires the user to turn their head a lot.
 
 ## Adding Visual Feedback

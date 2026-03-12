@@ -1,5 +1,5 @@
-var registerShader = require('../core/shader').registerShader;
-var THREE = require('../lib/three');
+import { registerShader } from '../core/shader.js';
+import * as THREE from 'three';
 
 var VERTEX_SHADER = [
   '#include <common>',
@@ -70,7 +70,7 @@ var FRAGMENT_SHADER = [
  * Multi-channel signed distance field.
  * Used by text component.
  */
-module.exports.Shader = registerShader('msdf', {
+export var Shader = registerShader('msdf', {
   schema: {
     alphaTest: {type: 'number', is: 'uniform', default: 0.5},
     color: {type: 'color', is: 'uniform', default: 'white'},
@@ -83,11 +83,15 @@ module.exports.Shader = registerShader('msdf', {
 
   fragmentShader: FRAGMENT_SHADER,
 
-  init: function (data) {
-    this.uniforms = THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      this.initVariables(data, 'uniform')
-    ]);
+  init: function () {
+    this.uniforms = this.initUniforms();
+    // When using the WebGPURenderer there is no UniformsLib or UniformsUtils.
+    if (THREE.UniformsUtils) {
+      this.uniforms = THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        this.uniforms
+      ]);
+    }
     this.material = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: this.vertexShader,

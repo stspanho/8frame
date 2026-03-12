@@ -22,10 +22,10 @@ The `grabbable` component makes any entity hand grababble.
 <a-box grabbable></a-box>
 ```
 
-For debugging purposes you can make the colliders visible as below:
+For debugging purposes you can make the colliders visible, changing color when a collision is detected, as shown below:
 
 ```html
-<a-scene obb-collider="showColliders: false"></a-scene>
+<a-scene obb-collider="showColliders: true"></a-scene>
 ```
 
 ## Properties
@@ -33,7 +33,7 @@ For debugging purposes you can make the colliders visible as below:
 | Property       | Description                                                                            | Default Value |
 |----------------|----------------------------------------------------------------------------------------|---------------|
 | hand           | The hand that will be tracked (i.e., right, left).                                     | left          |
-| handColor      | The color of the hand model.                                                           | white         |
+| color          | The color of the hand model.                                                           | white         |
 | hoverColor     | Hand color when hand intersects a grabbable entity bounding box.                       | #538df1       |
 | hoverEnabled   | If the hand model changes color when intersecting a grabbable entity.                  | false         |
 

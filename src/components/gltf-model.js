@@ -1,12 +1,12 @@
-var registerComponent = require('../core/component').registerComponent;
-var THREE = require('../lib/three');
-var utils = require('../utils/');
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { registerComponent } from '../core/component.js';
+import * as utils from '../utils/index.js';
 var warn = utils.debug('components:gltf-model:warn');
 
 /**
  * glTF model loader.
  */
-module.exports.Component = registerComponent('gltf-model', {
+export var Component = registerComponent('gltf-model', {
   schema: {type: 'model'},
 
   init: function () {
@@ -15,7 +15,7 @@ module.exports.Component = registerComponent('gltf-model', {
     var meshoptDecoder = this.system.getMeshoptDecoder();
     var ktxLoader = this.system.getKTX2Loader();
     this.model = null;
-    this.loader = new THREE.GLTFLoader();
+    this.loader = new GLTFLoader();
     if (dracoLoader) {
       this.loader.setDRACOLoader(dracoLoader);
     }

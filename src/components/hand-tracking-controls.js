@@ -1,13 +1,10 @@
-/* global THREE, XRHand */
-var registerComponent = require('../core/component').registerComponent;
-var bind = require('../utils/bind');
+/* global XRHand */
+import * as THREE from 'three';
+import { registerComponent } from '../core/component.js';
+import { AEntity } from '../core/a-entity.js';
+import { checkControllerPresentAndSetup } from '../utils/tracked-controls.js';
+import { AFRAME_CDN_ROOT } from '../constants/index.js';
 
-var AEntity = require('../core/a-entity').AEntity;
-
-var trackedControlsUtils = require('../utils/tracked-controls');
-var checkControllerPresentAndSetup = trackedControlsUtils.checkControllerPresentAndSetup;
-
-var AFRAME_CDN_ROOT = require('../constants').AFRAME_CDN_ROOT;
 var LEFT_HAND_MODEL_URL = AFRAME_CDN_ROOT + 'controllers/oculus-hands/v4/left.glb';
 var RIGHT_HAND_MODEL_URL = AFRAME_CDN_ROOT + 'controllers/oculus-hands/v4/right.glb';
 
@@ -44,22 +41,25 @@ var THUMB_TIP_INDEX = 4;
 var INDEX_TIP_INDEX = 9;
 
 var PINCH_START_DISTANCE = 0.015;
-var PINCH_END_PERCENTAGE = 0.1;
+var PINCH_END_DISTANCE = 0.02;
 
 /**
  * Controls for hand tracking
  */
-module.exports.Component = registerComponent('hand-tracking-controls', {
+export var Component = registerComponent('hand-tracking-controls', {
   schema: {
     hand: {default: 'right', oneOf: ['left', 'right']},
     modelStyle: {default: 'mesh', oneOf: ['dots', 'mesh']},
-    modelColor: {default: 'white'}
+    modelColor: {default: 'white'},
+    modelOpacity: {default: 1.0}
   },
 
+  after: ['tracked-controls'],
+
   bindMethods: function () {
-    this.onControllersUpdate = bind(this.onControllersUpdate, this);
-    this.checkIfControllerPresent = bind(this.checkIfControllerPresent, this);
-    this.removeControllersUpdateListener = bind(this.removeControllersUpdateListener, this);
+    this.onControllersUpdate = this.onControllersUpdate.bind(this);
+    this.checkIfControllerPresent = this.checkIfControllerPresent.bind(this);
+    this.removeControllersUpdateListener = this.removeControllersUpdateListener.bind(this);
   },
 
   addEventListeners: function () {
@@ -110,7 +110,6 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
     this.el.sceneEl.addEventListener('exit-vr', this.updateReferenceSpace);
     this.el.addEventListener('child-attached', this.onChildAttached);
 
-    this.el.object3D.visible = false;
     this.wristObject3D.visible = false;
   },
 
@@ -119,18 +118,25 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
   },
 
   update: function () {
-    this.updateModelColor();
+    this.updateModelMaterial();
   },
 
-  updateModelColor: function () {
+  updateModelMaterial: function () {
     var jointEls = this.jointEls;
     var skinnedMesh = this.skinnedMesh;
+    var transparent = !(this.data.modelOpacity === 1.0);
     if (skinnedMesh) {
       this.skinnedMesh.material.color.set(this.data.modelColor);
+      this.skinnedMesh.material.transparent = transparent;
+      this.skinnedMesh.material.opacity = this.data.modelOpacity;
     }
 
     for (var i = 0; i < jointEls.length; i++) {
-      jointEls[i].setAttribute('material', 'color', this.data.modelColor);
+      jointEls[i].setAttribute('material', {
+        color: this.data.modelColor,
+        transparent: transparent,
+        opacity: this.data.modelOpacity
+      });
     }
   },
 
@@ -165,7 +171,7 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
     var sceneEl = this.el.sceneEl;
     var controller = this.el.components['tracked-controls'] && this.el.components['tracked-controls'].controller;
     var frame = sceneEl.frame;
-    var trackedControlsWebXR = this.el.components['tracked-controls-webxr'];
+    var trackedControlsWebXR = this.el.components['tracked-controls'];
     var referenceSpace = this.referenceSpace;
     if (!controller || !frame || !referenceSpace || !trackedControlsWebXR) { return; }
     this.hasPoses = false;
@@ -186,7 +192,7 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
     var jointPose = new THREE.Matrix4();
     return function () {
       var wristObject3D = this.wristObject3D;
-      if (!wristObject3D) { return; }
+      if (!wristObject3D || !this.hasPoses) { return; }
       jointPose.fromArray(this.jointPoses, WRIST_INDEX * 16);
       wristObject3D.position.setFromMatrixPosition(jointPose);
       wristObject3D.quaternion.setFromRotationMatrix(jointPose);
@@ -194,6 +200,9 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
   })(),
 
   updateHandModel: function () {
+    this.wristObject3D.visible = true;
+    this.el.object3D.visible = true;
+
     if (this.data.modelStyle === 'dots') {
       this.updateHandDotsModel();
     }
@@ -271,12 +280,11 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
 
       if (distance < PINCH_START_DISTANCE && this.isPinched === false) {
         this.isPinched = true;
-        this.pinchDistance = distance;
         pinchEventDetail.position.copy(indexTipPosition).add(thumbTipPosition).multiplyScalar(0.5);
         this.el.emit('pinchstarted', pinchEventDetail);
       }
 
-      if (distance > (this.pinchDistance + this.pinchDistance * PINCH_END_PERCENTAGE) && this.isPinched === true) {
+      if (distance > PINCH_END_DISTANCE && this.isPinched === true) {
         this.isPinched = false;
         pinchEventDetail.position.copy(indexTipPosition).add(thumbTipPosition).multiplyScalar(0.5);
         this.el.emit('pinchended', pinchEventDetail);
@@ -347,7 +355,7 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
   },
 
   initDotsModel: function () {
-     // Add models just once.
+    // Add models just once.
     if (this.jointEls.length !== 0) { return; }
     for (var i = 0; i < JOINTS.length; ++i) {
       var jointEl = this.jointEl = document.createElement('a-entity');
@@ -355,11 +363,11 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
         primitive: 'sphere',
         radius: 1.0
       });
-      jointEl.setAttribute('material', {color: this.data.modelColor});
       jointEl.object3D.visible = false;
       this.el.appendChild(jointEl);
       this.jointEls.push(jointEl);
     }
+    this.updateModelMaterial();
   },
 
   initMeshHandModel: function () {
@@ -376,9 +384,15 @@ module.exports.Component = registerComponent('hand-tracking-controls', {
     mesh.position.set(0, 0, 0);
     mesh.rotation.set(0, 0, 0);
     skinnedMesh.frustumCulled = false;
-    skinnedMesh.material = new THREE.MeshStandardMaterial({color: this.data.modelColor});
+    skinnedMesh.material = new THREE.MeshStandardMaterial();
+    this.updateModelMaterial();
     this.setupChildrenEntities();
     this.el.setObject3D('mesh', mesh);
+    this.el.emit('controllermodelready', {
+      name: 'hand-tracking-controls',
+      model: this.data.model,
+      rayOrigin: new THREE.Vector3(0, 0, 0)
+    });
   },
 
   setupChildrenEntities: function () {

@@ -1,15 +1,15 @@
-/* global XRPlane, XRMesh */
-var register = require('../../core/component').registerComponent;
-var THREE = require('../../lib/three');
+/* global XRPlane */
+import * as THREE from 'three';
+import { registerComponent as register } from '../../core/component.js';
 
 /**
  * Real World Meshing.
  *
- * Create entities with meshes corresponding to 3D surfaces detected in user's enviornment.
+ * Create entities with meshes corresponding to 3D surfaces detected in user's environment.
  * It requires a browser with support for the WebXR Mesh and Plane detection modules.
  *
  */
-module.exports.Component = register('real-world-meshing', {
+export var Component = register('real-world-meshing', {
   schema: {
     filterLabels: {type: 'array'},
     meshesEnabled: {default: true},
@@ -17,6 +17,8 @@ module.exports.Component = register('real-world-meshing', {
     planesEnabled: {default: true},
     planeMixin: {default: ''}
   },
+
+  sceneOnly: true,
 
   init: function () {
     var webxrData = this.el.getAttribute('webxr');
@@ -44,7 +46,6 @@ module.exports.Component = register('real-world-meshing', {
     var detectedMeshes;
     var detectedPlanes;
     var sceneEl = this.el;
-    var xrManager = sceneEl.renderer.xr;
     var frame;
     var meshEntities = this.meshEntities;
     var present = false;

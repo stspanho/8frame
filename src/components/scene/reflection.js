@@ -1,15 +1,16 @@
-/* global THREE, XRWebGLBinding */
-var register = require('../../core/component').registerComponent;
+/* global XRWebGLBinding */
+import * as THREE from 'three';
+import { registerComponent as register } from '../../core/component.js';
 
 // source: view-source:https://storage.googleapis.com/chromium-webxr-test/r886480/proposals/lighting-estimation.html
 function updateLights (estimate, probeLight, directionalLight, directionalLightPosition) {
   var intensityScalar =
     Math.max(estimate.primaryLightIntensity.x,
-      Math.max(estimate.primaryLightIntensity.y,
-        estimate.primaryLightIntensity.z));
+             Math.max(estimate.primaryLightIntensity.y,
+                      estimate.primaryLightIntensity.z));
 
   probeLight.sh.fromArray(estimate.sphericalHarmonicsCoefficients);
-  probeLight.intensity = 1;
+  probeLight.intensity = 3.14;
 
   if (directionalLight) {
     directionalLight.color.setRGB(
@@ -22,10 +23,11 @@ function updateLights (estimate, probeLight, directionalLight, directionalLightP
   }
 }
 
-module.exports.Component = register('reflection', {
+export var Component = register('reflection', {
   schema: {
     directionalLight: { type: 'selector' }
   },
+  sceneOnly: true,
   init: function () {
     var self = this;
     this.cubeRenderTarget = new THREE.WebGLCubeRenderTarget(16);
@@ -51,7 +53,7 @@ module.exports.Component = register('reflection', {
     });
 
     this.el.addEventListener('exit-vr', function () {
-      self.stopLightProbe();
+      if (self.xrLightProbe) { self.stopLightProbe(); }
     });
 
     this.el.object3D.environment = this.cubeRenderTarget.texture;

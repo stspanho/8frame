@@ -1,5 +1,5 @@
-/* global assert, process, setup, suite, test, THREE */
-var entityFactory = require('../helpers').entityFactory;
+/* global assert, setup, suite, test, THREE */
+import { entityFactory } from '../helpers.js';
 
 suite('raycaster', function () {
   var component;

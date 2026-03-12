@@ -1,19 +1,17 @@
-var registerShader = require('../core/shader').registerShader;
-var THREE = require('../lib/three');
-var utils = require('../utils/');
+import { registerShader } from '../core/shader.js';
+import * as THREE from 'three';
+import * as utils from '../utils/index.js';
 
 /**
  * Flat shader using THREE.MeshBasicMaterial.
  */
-module.exports.Shader = registerShader('flat', {
+export var Shader = registerShader('flat', {
   schema: {
     color: {type: 'color'},
     fog: {default: true},
-    height: {default: 256},
     offset: {type: 'vec2', default: {x: 0, y: 0}},
     repeat: {type: 'vec2', default: {x: 1, y: 1}},
     src: {type: 'map'},
-    width: {default: 512},
     wireframe: {default: false},
     wireframeLinewidth: {default: 2},
     toneMapped: {default: true}
@@ -25,7 +23,6 @@ module.exports.Shader = registerShader('flat', {
    */
   init: function (data) {
     this.materialData = {color: new THREE.Color()};
-    this.textureSrc = null;
     getMaterialData(data, this.materialData);
     this.material = new THREE.MeshBasicMaterial(this.materialData);
   },
