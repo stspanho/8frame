@@ -59,7 +59,7 @@ if (utils.device.isBrowserEnvironment) {
   require('./style/rStats.css');
 }
 
-console.log('A-Frame Version: 1.7.1 (Date 2025-03-12, Commit #1b9650f1)');
+console.log('A-Frame Version: 1.7.1 (Date 2026-03-12, Commit #eae83b6c)');
 console.log('THREE Version (https://github.com/supermedium/three.js):',
             THREE.REVISION);
 
